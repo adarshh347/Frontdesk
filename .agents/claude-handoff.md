@@ -47,8 +47,12 @@ and the project brief in the human's first message for the full working agreemen
   deflected a medical question, refused an out-of-window date. Full loop works.
 - Fix from that run: STT `language="multi"` -> `"en"` (multi mis-detected Hindi/Russian on
   short audio). Latency observed: ttft ~2s (LLM bottleneck), ttfb ~0.3s, e2e ~2.5-3.7s.
-- Next candidate work (not started): eval harness (pytest from golden_booking.md, mic-free),
-  then latency optimization (LLM is the lever), then barge-in/endpointing tuning.
+- **EVAL HARNESS DONE** — `evals/test_golden_booking.py` (LiveKit text testing framework).
+  3 tests pass (main path, fork-1 alternatives, medical deflection), fork-2 barge-in skipped
+  with reason (not text-testable). Asserts on calendar state (deterministic) + LLM judge.
+  Uses `openai/gpt-4o-mini` (framework forces temp=0; chat-latest rejects it). pyproject gains
+  `pythonpath=["src"]` + `testpaths=["evals"]`. Run: `uv run pytest` (~15s, 2 clean passes).
+- Next candidate work: latency optimization (LLM TTFT is the lever), barge-in/endpointing tuning.
 
 ## Decisions (see DECISIONS.md for full list)
 - Single domain (dental office) for the golden case.
@@ -59,7 +63,8 @@ and the project brief in the human's first message for the full working agreemen
 - LiveKit Cloud dev key not yet created (human to run `lk cloud auth`, then
   `lk app env --write --destination .env.local`). BLOCKS running in `dev`/playground;
   does NOT block writing agent.py or `console` mode design discussion.
-- Not yet a git repo. Human chose "straight scaffolding" over git init for now.
+- Git initialized; first commit a485367 on `master` (15 files, secrets excluded & verified).
+  `git diff` is now a second coordination channel between Claude and Codex.
 
 ## Ownership (avoid simultaneous edits!)
 - `evals/golden_booking.md` — stable, human-approved. Coordinate before edits.

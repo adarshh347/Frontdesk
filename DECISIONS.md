@@ -36,3 +36,12 @@ First console run mis-detected Hindi/Russian/Spanish on short audio (name became
 
 **Known bottleneck after first live run: LLM TTFT ~2s dominates e2e latency (~2.5-3.7s vs 800ms target).**
 TTS TTFB was fine (~0.3s); optimization is a later session — instrumentation hooks are in and print e2e/ttft/ttfb per turn.
+
+**Eval harness = LiveKit's text-only testing framework (no mic), asserting on TWO surfaces.**
+Deterministic calendar state (`agent._calendar.booked` — the real outcome) for "what happened", plus LLM `judge()` for "how it behaved"; drives the real agent + real fake calendar via `session.run()`.
+
+**Evals run under `openai/gpt-4o-mini`, not the production `chat-latest`.**
+The framework forces `temperature=0` for determinism (run_result.py + judge.py), which `chat-latest` rejects; gpt-4o-mini is temp-0-capable and matches LiveKit's own example. Trade-off: prompt/tool logic tested, not the exact prod model.
+
+**Fork 2 (barge-in) is NOT covered by the text eval — skipped with a reason, not faked.**
+Barge-in is audio timing (interrupting a half-spoken sentence); the text harness is turn-by-turn. Belongs to console/manual + future audio E2E tools.

@@ -35,6 +35,9 @@ where = ["src"]
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
+# Let tests do `from agent import Assistant` (agent.py lives in src/).
+pythonpath = ["src"]
+testpaths = ["evals"]
 
 [tool.ruff]
 line-length = 88
