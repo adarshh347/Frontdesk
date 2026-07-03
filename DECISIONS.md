@@ -45,3 +45,9 @@ The framework forces `temperature=0` for determinism (run_result.py + judge.py),
 
 **Fork 2 (barge-in) is NOT covered by the text eval — skipped with a reason, not faked.**
 Barge-in is audio timing (interrupting a half-spoken sentence); the text harness is turn-by-turn. Belongs to console/manual + future audio E2E tools.
+
+**Production LLM swapped `openai/chat-latest` -> `google/gemma-4-31b-it` after benchmarking.**
+Measured TTFT 0.59s vs 2.36s (4x faster; LLM is ~75% of e2e) and it's LiveKit's latency-optimized default; all evals still pass under Gemma, so 4x speed at no behavioral cost.
+
+**`LLM_MODEL` is a single source of truth in agent.py; evals import it so they test what ships.**
+Judge stays on a fixed model (gpt-4o-mini) so the grader doesn't move when the graded model changes.

@@ -37,6 +37,11 @@ load_dotenv(".env.local")
 
 logger = logging.getLogger("frontdesk")
 
+# The LLM is the latency lever (~75% of e2e is time-to-first-token). Gemma 4 31B
+# measured ~0.59s TTFT vs ~2.36s for openai/chat-latest (4x faster) and is LiveKit's
+# latency-optimized recommendation. Single source of truth so evals test what ships.
+LLM_MODEL = "google/gemma-4-31b-it"
+
 
 # ---------------------------------------------------------------------------
 # WALL 1 — the agent persona + booking script (instructions)
@@ -169,7 +174,7 @@ async def entry(ctx: agents.JobContext) -> None:
     session = AgentSession(
         # WALL 3 — the pipeline. LiveKit Inference: no per-provider keys.
         stt=inference.STT(model="deepgram/nova-3", language="en"),
-        llm=inference.LLM(model="openai/chat-latest"),
+        llm=inference.LLM(model=LLM_MODEL),
         tts=inference.TTS(
             model="cartesia/sonic-3",
             voice="9626c31c-bec5-4cca-baa8-f8ba9e84c8bc",

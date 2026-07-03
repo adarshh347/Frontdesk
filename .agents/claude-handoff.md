@@ -52,7 +52,13 @@ and the project brief in the human's first message for the full working agreemen
   with reason (not text-testable). Asserts on calendar state (deterministic) + LLM judge.
   Uses `openai/gpt-4o-mini` (framework forces temp=0; chat-latest rejects it). pyproject gains
   `pythonpath=["src"]` + `testpaths=["evals"]`. Run: `uv run pytest` (~15s, 2 clean passes).
-- Next candidate work: latency optimization (LLM TTFT is the lever), barge-in/endpointing tuning.
+- **LATENCY: LLM swapped chat-latest -> google/gemma-4-31b-it.** Benchmarked TTFT 0.59s vs
+  2.36s (4x). agent.py has single-source `LLM_MODEL` const; evals import it (test what ships),
+  judge fixed at gpt-4o-mini. All evals pass under Gemma (2x). Benchmark script lives in
+  scratchpad (bench_llm.py), not yet in repo.
+- Human still to confirm the faster feel in `console` (expect e2e ~1.2-1.5s vs ~2.5-3.7s).
+- Next candidate work: endpointing/turn-detection tuning (the other e2e slice), then
+  optionally promote bench_llm.py into the repo as a portfolio artifact.
 
 ## Decisions (see DECISIONS.md for full list)
 - Single domain (dental office) for the golden case.
