@@ -179,7 +179,18 @@ async def entry(ctx: agents.JobContext) -> None:
             model="cartesia/sonic-3",
             voice="9626c31c-bec5-4cca-baa8-f8ba9e84c8bc",
         ),
-        turn_handling=TurnHandlingOptions(turn_detection=inference.TurnDetector()),
+        turn_handling=TurnHandlingOptions(
+            turn_detection=inference.TurnDetector(),
+            # Cap the "unsure the caller is done" wait. With the audio turn detector,
+            # min_delay/max_delay bracket the model's decision: confident -> min (0.3s),
+            # unsure -> up to max. Default max is 2.5s (that was our 4.2s-turn tail); 2.0s
+            # trims it while still giving callers a beat to pause mid phone-number/date.
+            endpointing={
+                "mode": "fixed",
+                "min_delay": 0.3,
+                "max_delay": 2.0,
+            },
+        ),
     )
 
     # WALL 4 — latency instrumentation. LiveKit pre-computes the deltas per turn

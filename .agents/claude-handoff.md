@@ -56,9 +56,13 @@ and the project brief in the human's first message for the full working agreemen
   2.36s (4x). agent.py has single-source `LLM_MODEL` const; evals import it (test what ships),
   judge fixed at gpt-4o-mini. All evals pass under Gemma (2x). Benchmark script lives in
   scratchpad (bench_llm.py), not yet in repo.
-- Human still to confirm the faster feel in `console` (expect e2e ~1.2-1.5s vs ~2.5-3.7s).
-- Next candidate work: endpointing/turn-detection tuning (the other e2e slice), then
-  optionally promote bench_llm.py into the repo as a portfolio artifact.
+- **ENDPOINTING tuned**: agent.py sets `turn_handling` endpointing `min_delay=0.3, max_delay=2.0`
+  (fixed), down from the audio-detector default 2.5 max — trims the uncertain-turn tail.
+  Config schema validated by constructing AgentSession; import clean. NOT feel-tested yet.
+- Human to confirm in `console`: warm LLM ttft ~0.6s (Gemma), and uncertain-turn e2e tail
+  now caps ~2.0s instead of 2.5s. Endpointing is feel-based, not measurable in text evals.
+- Next candidate work: promote bench_llm.py into repo (portfolio); optionally revisit
+  endpointing by feel; preemptive_tts=True is another latency lever if needed.
 
 ## Decisions (see DECISIONS.md for full list)
 - Single domain (dental office) for the golden case.

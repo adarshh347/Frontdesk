@@ -51,3 +51,6 @@ Measured TTFT 0.59s vs 2.36s (4x faster; LLM is ~75% of e2e) and it's LiveKit's 
 
 **`LLM_MODEL` is a single source of truth in agent.py; evals import it so they test what ships.**
 Judge stays on a fixed model (gpt-4o-mini) so the grader doesn't move when the graded model changes.
+
+**Endpointing `max_delay` lowered 2.5s -> 2.0s (fixed mode, min_delay 0.3) to trim the turn-detection tail.**
+On uncertain turns the detector waited its full 2.5s max (a 4.2s-e2e turn); 2.0s is a conservative trim that still lets callers pause on phone numbers/dates. Feel-based — not measurable offline, tune in console.
