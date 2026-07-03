@@ -1,0 +1,78 @@
+# Claude Handoff
+
+_Last updated: 2026-07-03 — Claude (Opus 4.8)_
+
+## Current Goal
+Frontdesk: an AI phone receptionist that books appointments, on **LiveKit**.
+This is a **learning project** for the human (strong Python, new to LiveKit) — the human
+owns the "load-bearing walls," Claude owns plumbing. Read `CLAUDE.md` (not yet created)
+and the project brief in the human's first message for the full working agreement.
+
+**Today's scope (minimal, do not expand):**
+- Cascaded voice agent: streaming STT → LLM → streaming TTS, using LiveKit **built-in
+  turn detection**.
+- Use **LiveKit Inference** (not individual Deepgram/Cartesia keys yet) to start.
+- **One tool**: `book_appointment`, backed by a FAKE in-memory calendar (no Google Cal yet).
+- Testable in LiveKit console/playground. **No SIP / phone number yet.**
+- Sub-800ms is NOT a today goal — just get latency instrumentation hooks in place.
+
+## Hard Rules
+- **NEVER write LiveKit APIs from memory.** Verify every signature via the `livekit-docs`
+  MCP server (tools: `docs_search`, `code_search`, `get_python_agent_example`, etc.).
+- Load-bearing files (agent loop, tool defs, turn-detection/barge-in, latency hooks, eval
+  harness) are written/edited by the HUMAN with agent review. Do not just write them.
+
+## State / Done so far
+- Env verified: Python 3.12.3, uv 0.11.26, lk CLI 2.16.7, **livekit-agents 1.6.4**.
+- `livekit-docs` MCP is live in Claude's session.
+- `evals/golden_booking.md` — golden transcript (spec + eval case #1), human-APPROVED:
+  Fork 1 = exactly 2 alternatives; Fork 2 = soft-yield (finish thought, then handle change).
+- `DECISIONS.md` — running decisions log.
+- **SCAFFOLD DONE** (plumbing, Claude): `pyproject.toml` (mirrors LiveKit starter deps),
+  `.env.example`, `.gitignore`, `CLAUDE.md`. `uv sync` succeeded.
+- `src/fake_calendar.py` — deterministic in-memory calendar, seeded to the golden world
+  (Mon–Fri Jul 6–10 2026, 09:00–16:30 in 30-min slots, Tue 14:00 & 14:30 pre-booked).
+  Smoke-tested: availability, weekend-invalid, book, double-book-blocked all pass.
+- **`src/agent.py` WRITTEN by Claude** (plan changed: human now wants Claude to write, but must
+  understand every line, walls especially). Imports verified against livekit-agents 1.6.4
+  (`import agent` succeeds). Contains all 4 walls: instructions (fixed "today"=Jul 3 baked in),
+  `book_appointment` @function_tool on Assistant, AgentSession Inference pipeline +
+  TurnDetector, latency hook via `conversation_item_added`+`ChatMessage.metrics`.
+  `_nearest_open` bracketing verified to match golden fork-1 (taken 2:00 -> 1:30 & 3:00).
+- **RUNS & CONNECTS.** `.env.local` populated (Claude wrote it — human's editor kept saving an
+  empty `.env`; both gitignored). `download-files` done (ai_coustics 0.3.0). `python src/agent.py
+  dev` registered worker "frontdesk" against wss://frontdesk-40uc5qyg.livekit.cloud (India West),
+  plugins loaded — full plumbing chain verified without a mic. Worker then stopped.
+- **FIRST LIVE CONSOLE RUN DONE** — agent booked end-to-end (BOOKED 2026-07-09 09:00),
+  deflected a medical question, refused an out-of-window date. Full loop works.
+- Fix from that run: STT `language="multi"` -> `"en"` (multi mis-detected Hindi/Russian on
+  short audio). Latency observed: ttft ~2s (LLM bottleneck), ttfb ~0.3s, e2e ~2.5-3.7s.
+- Next candidate work (not started): eval harness (pytest from golden_booking.md, mic-free),
+  then latency optimization (LLM is the lever), then barge-in/endpointing tuning.
+
+## Decisions (see DECISIONS.md for full list)
+- Single domain (dental office) for the golden case.
+- Deterministic fake calendar, fixed "today" = Fri Jul 3 2026, Tue 2:00 & 2:30 PM taken.
+- LiveKit Inference first; individual plugins later.
+
+## Open Questions / Blockers
+- LiveKit Cloud dev key not yet created (human to run `lk cloud auth`, then
+  `lk app env --write --destination .env.local`). BLOCKS running in `dev`/playground;
+  does NOT block writing agent.py or `console` mode design discussion.
+- Not yet a git repo. Human chose "straight scaffolding" over git init for now.
+
+## Ownership (avoid simultaneous edits!)
+- `evals/golden_booking.md` — stable, human-approved. Coordinate before edits.
+- `DECISIONS.md`, `CLAUDE.md`, `.agents/claude-handoff.md`, `pyproject.toml`, `.env.example`,
+  `.gitignore`, `src/fake_calendar.py` — Claude authored (plumbing). Safe to read.
+- `src/agent.py` — will be HUMAN-owned (load-bearing). Codex: please don't author it.
+
+## Next planned step
+Human returns → Claude explains the entrypoint design (AgentServer / rtc_session /
+AgentSession pipeline / where latency hooks & the book_appointment tool attach), human
+predicts-out-loud, then HUMAN writes `src/agent.py`. Claude reviews. Do NOT pre-write it.
+
+## Commands Run
+- env check; `claude mcp list`
+- `uv sync` (ok), `uv pip show livekit-agents` -> 1.6.4
+- smoke-tested src/fake_calendar.py (all golden-world assertions pass)

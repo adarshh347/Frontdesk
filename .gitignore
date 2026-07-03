@@ -1,0 +1,14 @@
+# Secrets — never commit
+.env.local
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# LiveKit model files (downloaded via `download-files`)
+# (safe to regenerate; keep out of git)

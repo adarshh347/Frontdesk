@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "livekit-docs": {
+      "command": "bash",
+      "args": ["-c", "source ~/.nvm/nvm.sh && npx -y @anthropic-ai/livekit-mcp@latest"],
+      "env": {}
+    }
+  }
+}
