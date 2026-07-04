@@ -29,7 +29,7 @@ from livekit.agents import (
     room_io,
 )
 from livekit.agents.llm import ChatMessage
-from livekit.plugins import ai_coustics
+from livekit.plugins import ai_coustics, deepgram, groq
 
 from fake_calendar import ALL_SLOTS, FakeCalendar
 
@@ -37,10 +37,11 @@ load_dotenv(".env.local")
 
 logger = logging.getLogger("frontdesk")
 
-# The LLM is the latency lever (~75% of e2e is time-to-first-token). Gemma 4 31B
-# measured ~0.59s TTFT vs ~2.36s for openai/chat-latest (4x faster) and is LiveKit's
-# latency-optimized recommendation. Single source of truth so evals test what ships.
-LLM_MODEL = "google/gemma-4-31b-it"
+# The LLM, now served by Groq (bring-your-own key) instead of LiveKit Inference — the
+# free Inference credits ran out, and Groq is a fast, generous free tier. Groq's LPU
+# inference keeps time-to-first-token low, which is ~75% of e2e latency. Single source
+# of truth so evals can test what ships.
+LLM_MODEL = "llama-3.3-70b-versatile"
 
 
 # ---------------------------------------------------------------------------
@@ -172,13 +173,13 @@ server = AgentServer()
 @server.rtc_session(agent_name="frontdesk")
 async def entry(ctx: agents.JobContext) -> None:
     session = AgentSession(
-        # WALL 3 — the pipeline. LiveKit Inference: no per-provider keys.
-        stt=inference.STT(model="deepgram/nova-3", language="en"),
-        llm=inference.LLM(model=LLM_MODEL),
-        tts=inference.TTS(
-            model="cartesia/sonic-3",
-            voice="9626c31c-bec5-4cca-baa8-f8ba9e84c8bc",
-        ),
+        # WALL 3 — the pipeline. Bring-your-own provider keys (Deepgram + Groq) instead
+        # of LiveKit Inference, after the free Inference credits ran out. LiveKit still
+        # owns transport + orchestration + turn detection; only the model suppliers change.
+        stt=deepgram.STT(model="nova-3", language="en"),
+        llm=groq.LLM(model=LLM_MODEL),
+        # Deepgram Aura-2, voice "asteria" (warm, professional female).
+        tts=deepgram.TTS(model="aura-2-asteria-en"),
         turn_handling=TurnHandlingOptions(
             turn_detection=inference.TurnDetector(),
             # Cap the "unsure the caller is done" wait. With the audio turn detector,

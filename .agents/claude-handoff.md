@@ -71,8 +71,17 @@ and the project brief in the human's first message for the full working agreemen
   `call-_<caller>_<random>`). Catch-all can't be pinned to a number, so number's rule column
   shows `-` but the `<any>`-trunk rule routes it. `dispatch-rule.json` committed. NOT yet
   test-called (India->US = international; Agent Console tests the agent but bypasses SIP).
-- Next candidate work: promote bench_llm.py into repo (portfolio); optionally revisit
-  endpointing by feel; preemptive_tts=True is another latency lever if needed. Real Google
+- **BYO PROVIDER KEYS (2026-07-04, Claude).** Free LiveKit Inference credits (~$2.50) ran
+  out mid voice-testing (`inference_quota_exceeded`, shared STT+LLM+TTS pool). Moved Layer 3
+  off Inference: `deepgram.STT("nova-3")` + `groq.LLM("llama-3.3-70b-versatile")` +
+  `deepgram.TTS("aura-2-asteria-en")`, keyed by DEEPGRAM_API_KEY/GROQ_API_KEY (in .env.local,
+  gitignored; slots documented in .env.example). Added livekit-plugins-deepgram + -groq.
+  TurnDetector + adaptive interruption LEFT on Inference — they self-heal to local/VAD.
+  Verified: headless tool smoke test + live console both book end-to-end; Groq ttft ~0.25s.
+  Watch-outs seen live: Groq free tier = 12k TPM (long calls 429/retry; booking still lands);
+  8b-instant or Groq Dev tier are levers. Cloud redeploy uses the two keys as Cloud secrets.
+- Next candidate work: promote bench_llm.py into repo (portfolio); evals still import LLM_MODEL
+  but call inference.LLM — they'll 429 until moved to groq.LLM (follow-up). Real Google
   Calendar still the biggest "make it real" arc (swaps FakeCalendar behind its interface).
 
 ## Decisions (see DECISIONS.md for full list)
