@@ -61,8 +61,19 @@ and the project brief in the human's first message for the full working agreemen
   Config schema validated by constructing AgentSession; import clean. NOT feel-tested yet.
 - Human to confirm in `console`: warm LLM ttft ~0.6s (Gemma), and uncertain-turn e2e tail
   now caps ~2.0s instead of 2.5s. Endpointing is feel-based, not measurable in text evals.
+- **DEPLOYED + TELEPHONY LIVE** (2026-07-04, Claude). `lk agent create --region ap-south`
+  built the image (models baked via `download-files`) and deployed agent `CA_JJYSG8WSY34w`
+  (Status Running, 1/1 replica). ZERO secrets shipped (Inference + Cloud-injected LIVEKIT_*;
+  passed an empty `--secrets-file` to clear non-interactive "multiple env files" error).
+  `livekit.toml`, `Dockerfile`, `.dockerignore` committed. Telephony: rented free US number
+  `+14159085029` (PN_PPN_mmqJUUGfqgsK, $0 Build plan) + catch-all individual dispatch rule
+  `SDR_d25V3627SbFg` ("Frontdesk inbound", `roomConfig.agents=[frontdesk]`, room
+  `call-_<caller>_<random>`). Catch-all can't be pinned to a number, so number's rule column
+  shows `-` but the `<any>`-trunk rule routes it. `dispatch-rule.json` committed. NOT yet
+  test-called (India->US = international; Agent Console tests the agent but bypasses SIP).
 - Next candidate work: promote bench_llm.py into repo (portfolio); optionally revisit
-  endpointing by feel; preemptive_tts=True is another latency lever if needed.
+  endpointing by feel; preemptive_tts=True is another latency lever if needed. Real Google
+  Calendar still the biggest "make it real" arc (swaps FakeCalendar behind its interface).
 
 ## Decisions (see DECISIONS.md for full list)
 - Single domain (dental office) for the golden case.

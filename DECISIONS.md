@@ -54,3 +54,9 @@ Judge stays on a fixed model (gpt-4o-mini) so the grader doesn't move when the g
 
 **Endpointing `max_delay` lowered 2.5s -> 2.0s (fixed mode, min_delay 0.3) to trim the turn-detection tail.**
 On uncertain turns the detector waited its full 2.5s max (a 4.2s-e2e turn); 2.0s is a conservative trim that still lets callers pause on phone numbers/dates. Feel-based — not measurable offline, tune in console.
+
+**Deployed to LiveKit Cloud via `lk agent create` (region `ap-south`, immutable); shipped ZERO secrets.**
+Because we use LiveKit Inference (no per-provider keys) and the Cloud injects `LIVEKIT_*` at runtime, the agent's secret set is empty — we passed an empty `--secrets-file` to satisfy non-interactive mode. `ap-south` (Mumbai) minimizes latency for our own Agent-Console testing from India; region can't change without delete+recreate. `download-files` runs in the Dockerfile so models are baked into the image (fast cold start). `livekit.toml` (agent id `CA_JJYSG8WSY34w`) is committed as the deployment's identity.
+
+**Telephony = LiveKit Phone Number + a CATCH-ALL individual dispatch rule that explicitly dispatches the named agent.**
+Rented the 1 free US number (`+14159085029`, $0 on Build plan). A *named* agent (`agent_name="frontdesk"`) is NOT auto-dispatched, so the dispatch rule MUST carry `roomConfig.agents=[frontdesk]` or callers hit a silent room. Rule is catch-all (no `trunk_ids`) so it matches the number without being pinned to it — LiveKit rejects pinning a catch-all to a specific number. Individual rule = one fresh `call-` room per caller, mirroring our per-session `FakeCalendar` isolation. Known demo caveat: instructions freeze "today" to Jul 3 2026, so live calls book into the fixed fake world.
