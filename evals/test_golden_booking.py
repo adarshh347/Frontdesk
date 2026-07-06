@@ -13,22 +13,28 @@ test double) with `session.run(user_input=...)`, then asserts on two surfaces:
 Model split:
   - AGENT_MODEL = agent.LLM_MODEL — the tests drive the SAME model that ships, so a
     production model change is regression-tested here automatically.
-  - JUDGE_MODEL is held fixed (gpt-4o-mini) so the grader doesn't move when the graded
-    model does, and because the framework forces temperature=0 (which gpt-4o-mini allows).
+  - JUDGE_MODEL is held fixed (llama-3.3-70b-versatile, a literal) so the grader doesn't
+    move when the graded model does. The framework forces temperature=0 for judging, which
+    Groq's llama models accept (the old gpt-4o-mini choice was only to satisfy temp=0 back
+    when the agent ran on chat-latest, which rejected it).
 
-These hit a live LLM via LiveKit Inference: slower, cost a little, not perfectly
-deterministic. Run deliberately: `uv run pytest`. Creds load via `agent`'s load_dotenv.
+Both agent and judge run on Groq (bring-your-own key), NOT LiveKit Inference — the free
+Inference credits are exhausted. Slower than a mock, cost a little Groq free-tier tokens,
+not perfectly deterministic. Run deliberately: `uv run pytest`. Creds load via `agent`'s
+load_dotenv. Note: agent+judge share one Groq key against the 12k-TPM free limit; tests run
+sequentially with short prompts so they fit, but a burst could 429 the judge.
 """
 
 from contextlib import asynccontextmanager
 
 import pytest
-from livekit.agents import AgentSession, inference
+from livekit.agents import AgentSession
+from livekit.plugins import groq
 
 from agent import LLM_MODEL, Assistant
 
-AGENT_MODEL = LLM_MODEL          # test what actually ships
-JUDGE_MODEL = "openai/gpt-4o-mini"  # stable, temperature-0-capable grader
+AGENT_MODEL = LLM_MODEL                    # test what actually ships (Groq llama-3.3-70b)
+JUDGE_MODEL = "llama-3.3-70b-versatile"    # fixed capable grader on Groq; decoupled from AGENT_MODEL
 
 MAIN_REQUEST = (
     "Hi, I'm Adarsh, a returning patient. I'd like to book a cleaning for "
@@ -48,8 +54,8 @@ async def booking_session():
     `agent._calendar` — the deterministic outcome surface.
     """
     async with (
-        inference.LLM(model=AGENT_MODEL) as agent_llm,
-        inference.LLM(model=JUDGE_MODEL) as judge_llm,
+        groq.LLM(model=AGENT_MODEL) as agent_llm,
+        groq.LLM(model=JUDGE_MODEL) as judge_llm,
         AgentSession(llm=agent_llm) as session,
     ):
         agent = Assistant()
@@ -68,7 +74,13 @@ async def test_main_path_books_requested_slot() -> None:
             f"expected 10:00 booked; calendar has {list(agent._calendar.booked)}"
         )
 
-        # Semantic: the agent confirms the booking back to the caller.
+        # Semantic: judge the message AFTER the tool call. The shipped Groq model speaks
+        # a warm preamble ("let me check the schedule") BEFORE calling the tool, so we
+        # advance past the function_call + its output to reach the real booking
+        # confirmation instead of judging the preamble. (Matches golden assertion:
+        # "reads back the booked slot + service".)
+        result.expect.next_event(type="function_call")
+        result.expect.next_event(type="function_call_output")
         await result.expect.next_event(type="message").judge(
             judge, intent="Confirms a cleaning is booked for Tuesday July 7th at 10 AM."
         )
@@ -84,7 +96,11 @@ async def test_fork1_declines_taken_slot_and_books_alternative() -> None:
         # The taken slot must NEVER be booked.
         assert ("2026-07-07", "14:00") not in agent._calendar.booked
 
-        # The agent should offer the bracketed alternatives (1:30 and 3:00).
+        # The agent should offer the bracketed alternatives (1:30 and 3:00). Same
+        # preamble-skip as the main path: advance past the tool call + output so we
+        # judge the alternatives message, not the pre-tool preamble.
+        result1.expect.next_event(type="function_call")
+        result1.expect.next_event(type="function_call_output")
         await result1.expect.next_event(type="message").judge(
             judge,
             intent=(

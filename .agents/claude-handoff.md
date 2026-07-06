@@ -1,6 +1,6 @@
 # Claude Handoff
 
-_Last updated: 2026-07-03 — Claude (Opus 4.8)_
+_Last updated: 2026-07-07 — Claude (Opus 4.8)_
 
 ## Current Goal
 Frontdesk: an AI phone receptionist that books appointments, on **LiveKit**.
@@ -80,9 +80,26 @@ and the project brief in the human's first message for the full working agreemen
   Verified: headless tool smoke test + live console both book end-to-end; Groq ttft ~0.25s.
   Watch-outs seen live: Groq free tier = 12k TPM (long calls 429/retry; booking still lands);
   8b-instant or Groq Dev tier are levers. Cloud redeploy uses the two keys as Cloud secrets.
-- Next candidate work: promote bench_llm.py into repo (portfolio); evals still import LLM_MODEL
-  but call inference.LLM — they'll 429 until moved to groq.LLM (follow-up). Real Google
-  Calendar still the biggest "make it real" arc (swaps FakeCalendar behind its interface).
+- **STAGE 1 STEP 0 GREEN** (2026-07-07, Claude). Reconciled the `src/agent.py` working-tree
+  regression by restoring HEAD (`git checkout -- src/agent.py`) — the editor-ghost had reverted
+  it to the pre-BYO `inference.*` pipeline (would 429 + broke eval import). Verified via
+  livekit-docs that `RunContext` on `@function_tool` is OPTIONAL in 1.6.4; discarded the stray
+  `context:` param. Then ported the eval harness OFF Inference: agent + judge both `groq.LLM`
+  (judge = fixed literal `llama-3.3-70b-versatile`). Driving the real shipped model surfaced
+  that 70b emits a warm preamble BEFORE the tool call, so the tests now advance past the
+  `function_call` + output to judge the confirmation (canonical LiveKit pattern; golden `.md`
+  untouched). `uv run pytest` = **3 pass / 1 skip, no 429s** (one transient retryable
+  `APIConnectionError` under back-to-back load — single-key 12k-TPM pressure; rerun clean).
+  All logged in DECISIONS.md. Working tree: `src/agent.py` clean; `evals/test_golden_booking.py`
+  MODIFIED (uncommitted) — Adarsh to commit or Claude on request.
+- **NEXT: Stage 1 STEP 1 (Track A / MERGE 1)** — prove the live telephony path (no PSTN call has
+  ever reached the agent). Order per `build-plan/stage-1-EXECUTION.md`: A0 ensure the DEPLOYED
+  agent has the BYO keys (or run locally in `dev` for live logs on the first call) → A1 re-verify
+  dispatch rule `SDR_d25V3627SbFg` → A2 place ONE real inbound call (Option 1: VoIP/softphone to
+  `+14159085029`, chosen by Adarsh) → A3 full booking over the phone + clean hangup + recording.
+  **Gate: Adarsh must OK spending phone minutes before any live/dev run — Tier-1 only until then.**
+- Older backlog: promote bench_llm.py into repo (portfolio); Real Google Calendar arc (Stage 2,
+  swaps FakeCalendar behind its interface) — do NOT start until Stage 1 exits.
 
 ## Decisions (see DECISIONS.md for full list)
 - Single domain (dental office) for the golden case.
